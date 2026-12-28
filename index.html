@@ -111,11 +111,15 @@ small.n{display:block;margin-top:8px;color:var(--sv);font-size:13px;text-align:c
    <button data-p="banka">🏦 Preko banke<br><small>QR kod na telefonu</small></button></div></div>
  <div class="sek"><h3>4. Opis kvara (opciono)</h3>
   <textarea id="opis" placeholder="Npr. curi ventil u kupatilu, zagušen slivnik..."></textarea>
-  <div class="red"><button class="mali" id="mik">🎤 Izgovori opis</button></div></div>
- <div class="sek"><h3>5. Gde je problem? (Obavezna adresa)</h3>
-  <input id="adresa" placeholder="Obavezno upišite adresu, npr. Dunavska 4, Kladovo">
-  <div class="red"><button class="mali" id="gps">📍 Usnimi GPS (opciono)</button></div>
-  <small class="n" id="gpsn"></small></div>
+  <div class="red"><button type="button" class="mali" id="mik">🎤 Izgovori opis</button></div></div>
+ <div class="sek"><h3>5. Gde je problem? (Adresa + potvrda na mapi)</h3>
+  <input id="adresa" placeholder="Ulica, broj, stan/ulaz (npr. Svetog Save 2b, stan 9)">
+  <div class="red">
+   <button type="button" class="mali" id="nadji-adr">🔎 Nađi adresu na mapi</button>
+   <button type="button" class="mali" id="gps">📍 Moj GPS</button>
+  </div>
+  <div id="mini-mapa" style="height:230px;border-radius:12px;margin-top:10px;border:2px solid var(--bd);display:none"></div>
+  <small class="n" id="gpsn">Ako čioda nije na vašoj zgradi, prevucite je na tačno mesto.</small></div>
  <div class="sek"><h3>6. Vaš telefon</h3>
   <input id="tel" type="tel" inputmode="tel" placeholder="06x xxx xxxx"></div>
  <small class="n">Majstor će vas nazvati u najkraćem roku.</small>
@@ -143,7 +147,7 @@ small.n{display:block;margin-top:8px;color:var(--sv);font-size:13px;text-align:c
   <textarea id="sar-nap" placeholder="Kratak opis vašeg iskustva, opreme ili dostupnosti..."></textarea>
 
   <div id="sar-err" style="color:var(--bad); font-weight:600; margin-top:8px;"></div>
-  <button class="b-m" style="margin-top:14px;" onclick="posaljiPrijavuSaradnika()">📤 Pošalji prijavu za rad</button>
+  <button type="button" class="b-m" style="margin-top:14px;" onclick="posaljiPrijavuSaradnika()">📤 Pošalji prijavu za rad</button>
  </div>
 </section>
 
@@ -152,16 +156,16 @@ small.n{display:block;margin-top:8px;color:var(--sv);font-size:13px;text-align:c
  <div id="admin-sadrzaj"></div>
 </section>
 </main>
-<div style="text-align:center;font-size:12px;color:#8a93a6;padding:6px 0 90px">Verzija 15 · ponude, plaćanje, slike</div>
+<div style="text-align:center;font-size:12px;color:#8a93a6;padding:6px 0 90px">Verzija 16 · ponude, plaćanje, slike</div>
 
 <div class="dno" id="dno">
  <a class="zovi" id="zovi" href="tel:+381637667915">📞 Pozovi</a>
- <button id="slanje">Pošalji poziv majstoru</button>
+ <button type="button" id="slanje">Pošalji poziv majstoru</button>
 </div>
 <div id="qrm" style="display:none;position:fixed;inset:0;background:#000b;z-index:60;align-items:center;justify-content:center;padding:16px"><div style="background:#fff;border-radius:16px;padding:20px;text-align:center;max-width:340px">
  <h3 style="margin:0 0 10px">🏦 Plaćanje preko banke</h3><div id="qrslika" style="display:inline-block;background:#fff;padding:8px"></div>
- <p id="qrinfo" style="font-size:14px"></p><button class="mali" style="width:100%;background:var(--plava);color:#fff;padding:12px" onclick="$('qrm').style.display='none'">Zatvori</button></div></div>
-<div id="ok"><div><h2>✅ Poziv poslat!</h2><p>Javićemo vam se uskoro.</p><button onclick="this.closest('#ok').style.display='none'">U redu</button></div></div>
+ <p id="qrinfo" style="font-size:14px"></p><button type="button" class="mali" style="width:100%;background:var(--plava);color:#fff;padding:12px" onclick="$('qrm').style.display='none'">Zatvori</button></div></div>
+<div id="ok"><div><h2>✅ Poziv poslat!</h2><p>Javićemo vam se uskoro.</p><button type="button" onclick="this.closest('#ok').style.display='none'">U redu</button></div></div>
 
 <script>
 const SUPABASE_URL = "https://ulbqtvdcepkgawcdfgud.supabase.co";
@@ -179,9 +183,9 @@ const sb=(SUPABASE_URL&&SUPABASE_KEY&&window.supabase)?supabase.createClient(SUP
 // Generisanje zanata u formi za prijavu saradnika
 $("sar-zanati").innerHTML = KATS.map(z => `<label class="zanat-cb"><input type="checkbox" value="${z[1]}"> ${z[1]}</label>`).join('');
 
-const OSTALO=document.createElement("button");OSTALO.className="kat";OSTALO.setAttribute("aria-label","Ostalo");OSTALO.innerHTML='<img src="ostalo.webp" alt="Ostalo">';
+const OSTALO=document.createElement("button");OSTALO.type="button";OSTALO.className="kat";OSTALO.setAttribute("aria-label","Ostalo");OSTALO.innerHTML='<img src="ostalo.webp" alt="Ostalo">';
 OSTALO.onclick=()=>{kat="Ostalo";document.querySelectorAll(".kat").forEach(x=>x.classList.remove("on"));OSTALO.classList.add("on");pokaziSlob()};
-KATS.forEach(([i,n])=>{const b=document.createElement("button");b.className="kat";b.setAttribute("aria-label",n);b.innerHTML='<img src="'+i+'.webp" alt="'+n+'">';
+KATS.forEach(([i,n])=>{const b=document.createElement("button");b.type="button";b.className="kat";b.setAttribute("aria-label",n);b.innerHTML='<img src="'+i+'.webp" alt="'+n+'">';
  b.onclick=()=>{kat=n;document.querySelectorAll(".kat").forEach(x=>x.classList.remove("on"));b.classList.add("on");pokaziSlob()};$("kats").appendChild(b)});
 $("kats").appendChild(OSTALO);
 $("plac").onclick=e=>{const b=e.target.closest("button");if(!b)return;placanje=b.dataset.p;[...$("plac").children].forEach(x=>x.classList.toggle("on",x===b))};
@@ -207,22 +211,69 @@ async function smanji(f){
   return await new Promise(r=>c.toBlob(r,"image/jpeg",0.8));}catch(e){return f}
 }
 
-function uzmiGPS(tiho=false){
- if(!tiho) $("gpsn").textContent="Čitam GPS koordinate...";
- if(navigator.geolocation){
-  navigator.geolocation.getCurrentPosition(p=>{
-   lat=p.coords.latitude;
-   lng=p.coords.longitude;
-   $("gpsn").innerHTML=`📍 Usnimljeno mesto: <b>${lat.toFixed(5)}, ${lng.toFixed(5)}</b>`;
-  },()=>{
-   if(!tiho) $("gpsn").textContent="Nije moguće pročitati GPS. Adresa ostaje glavna.";
-  },{enableHighAccuracy:true,timeout:10000});
- } else if(!tiho){
-  $("gpsn").textContent="Telefon ne podržava automatsku lokaciju.";
+let miniMp = null, miniMarker = null, lokacijaPotvrdjena = false;
+function postaviCiodu(nLat, nLng, label = "Potvrđena lokacija") {
+ lat = Number(nLat);
+ lng = Number(nLng);
+ lokacijaPotvrdjena = true;
+ const box = $("mini-mapa");
+ box.style.display = "block";
+ if (!miniMp) {
+  miniMp = L.map("mini-mapa").setView([lat, lng], 17);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(miniMp);
+  miniMarker = L.marker([lat, lng], { draggable: true }).addTo(miniMp);
+  miniMarker.on("dragend", () => {
+   const pos = miniMarker.getLatLng();
+   lat = pos.lat;
+   lng = pos.lng;
+   lokacijaPotvrdjena = true;
+   $("gpsn").innerHTML = `✅ Čioda pomerena: <b>${lat.toFixed(5)}, ${lng.toFixed(5)}</b>`;
+  });
+ } else {
+  miniMp.setView([lat, lng], 17);
+  miniMarker.setLatLng([lat, lng]);
  }
+ setTimeout(() => miniMp.invalidateSize(), 60);
+ $("gpsn").innerHTML = `✅ ${label}: <b>${lat.toFixed(5)}, ${lng.toFixed(5)}</b> (prevucite čiodu na zgradu ako treba)`;
 }
 
-$("gps").onclick=()=>uzmiGPS(false);
+async function nadjiAdresuNaMapi() {
+ const raw = $("adresa").value.trim();
+ if (!raw) return alert("Prvo upišite ulicu i broj.");
+ const cista = raw
+  .replace(/\b(stan|st\.?|ulaz|sprat|potkrovlje|lokal)\s*\w*/gi, "")
+  .replace(/,\s*kladovo/gi, "")
+  .replace(/\s+/g, " ")
+  .trim();
+ $("gpsn").textContent = "Tražim adresu na mapi...";
+ try {
+  const q = encodeURIComponent(`${cista}, Kladovo, Serbia`);
+  const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
+  const data = await res.json();
+  if (data && data[0]) {
+   postaviCiodu(data[0].lat, data[0].lon, "Pronađeno po adresi");
+  } else {
+   postaviCiodu(44.6086, 22.6128, "Centar Kladova – prevucite čiodu na zgradu");
+  }
+ } catch (e) {
+  postaviCiodu(44.6086, 22.6128, "Prevucite čiodu na tačnu lokaciju");
+ }
+}
+$("nadji-adr").onclick = nadjiAdresuNaMapi;
+
+function uzmiGPS(tiho = false) {
+ if (!tiho) $("gpsn").textContent = "Čitam GPS koordinate...";
+ if (!navigator.geolocation) {
+  if (!tiho) postaviCiodu(44.6086, 22.6128, "GPS nedostupan – prevucite čiodu");
+  return;
+ }
+ navigator.geolocation.getCurrentPosition(
+  p => postaviCiodu(p.coords.latitude, p.coords.longitude, "GPS lokacija"),
+  () => { if (!tiho) nadjiAdresuNaMapi(); },
+  { enableHighAccuracy: true, timeout: 10000 }
+ );
+}
+$("gps").onclick = () => uzmiGPS(false);
 
 $("mik").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!R){alert("Govorni unos nije podržan u ovom pregledaču.");return}
@@ -246,6 +297,7 @@ $("slanje").onclick=async()=>{
  if(!kat)return alert("Izaberite šta vam treba (korak 1).");
  if(!placanje)return alert("Izaberite način plaćanja: keš ili preko banke.");
  if(!$("adresa").value.trim())return alert("Obavezno upišite adresu (npr. Dunavska 4, Kladovo).");
+ if(lat==null||lng==null)return alert("Kliknite „Nađi adresu na mapi“ ili „Moj GPS“ i potvrdite čiodu na zgradi.");
  if(!$("tel").value.trim())return alert("Upišite vaš telefon.");
  
  const d={kategorija:kat,hitnost:hit,placanje,opis:$("opis").value.trim(),adresa:$("adresa").value.trim(),telefon:$("tel").value.trim(),lat,lng};
@@ -272,8 +324,8 @@ $("slanje").onclick=async()=>{
  $("slanje").disabled=false;$("slanje").textContent="Pošalji poziv majstoru";
 };
 
-function reset(){placanje=null;document.querySelectorAll("#plac button").forEach(x=>x.classList.remove("on"));kat=null;fotos=[];renderFotke();lat=lng=null;["opis","adresa","tel","fajl"].forEach(i=>$(i).value="");
- $("gpsn").textContent="";document.querySelectorAll(".kat").forEach(x=>x.classList.remove("on"));}
+function reset(){placanje=null;document.querySelectorAll("#plac button").forEach(x=>x.classList.remove("on"));kat=null;fotos=[];renderFotke();lat=lng=null;lokacijaPotvrdjena=false;$("mini-mapa").style.display="none";["opis","adresa","tel","fajl"].forEach(i=>$(i).value="");
+ $("gpsn").textContent="Ako čioda nije na vašoj zgradi, prevucite je na tačno mesto.";document.querySelectorAll(".kat").forEach(x=>x.classList.remove("on"));}
 
 let SLOB={};
 if(sb)sb.from("slobodno_po_kat").select("*").then(r=>(r.data||[]).forEach(x=>SLOB[x.kategorija]=x.datum));
@@ -284,18 +336,16 @@ async function ucitaj(){if(!sb)return[];const r=await sb.from("pozivi_javno").se
 
 function mapaLinkHtml(z){
  const adr=(z.adresa||"").trim();
- if(adr){
-  const q=encodeURIComponent(adr+", Kladovo");
-  let html=`${esc(adr)} <a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${q}">📍 mapa</a>`;
-  if(z.lat!=null&&z.lng!=null){
-   html+=` · <a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${z.lat},${z.lng}">GPS</a>`;
-  }
-  return html;
- }
+ const label=adr?esc(adr):"Potvrđena tačka";
  if(z.lat!=null&&z.lng!=null){
-  return `GPS lokacija <a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${z.lat},${z.lng}">📍 mapa</a>`;
+  const gUrl=`https://www.google.com/maps/search/?api=1&query=${z.lat},${z.lng}`;
+  return `${label} <a target="_blank" href="${gUrl}">📍 mapa</a>`;
  }
- return "Nema adrese";
+ if(adr){
+  const q=encodeURIComponent(adr+", Kladovo, Serbia");
+  return `${label} <a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${q}">📍 mapa</a>`;
+ }
+ return "Nema lokacije";
 }
 
 let mp=null,sloj=null;
@@ -310,12 +360,9 @@ async function crtajMapu(){
  
  const podaci = await ucitaj();
  podaci.filter(p=>p.lat!=null && p.lng!=null && p.status!=="Završeno").forEach(p=>{
-  const adr=(p.adresa||"").trim();
-  const gLink = adr
-   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adr+", Kladovo")}`
-   : `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+  const gLink = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
   L.marker([p.lat,p.lng]).addTo(sloj)
-   .bindPopup(`<b>${esc(p.kategorija)}</b><br>${esc(adr||'GPS Lokacija')}<br>
+   .bindPopup(`<b>${esc(p.kategorija)}</b><br>${esc(p.adresa||'Potvrđena lokacija')}<br>
    <b>Koordinate:</b> ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}<br>
    <a href="${gLink}" target="_blank" style="display:inline-block;margin-top:6px;color:#1f9d55;font-weight:bold;">🗺️ Otvori u Google Navigaciji</a>
    ${p.foto_url?`<br><img src="${esc(p.foto_url)}" width="140" style="margin-top:6px;border-radius:6px;">`:""}`);
@@ -326,7 +373,7 @@ async function crtajStatus(){
  let tel="";try{tel=localStorage.getItem("moj_tel")||""}catch(e){}
  $("lista").innerHTML=`<div class="sek"><b>Vaš broj telefona (sa kog ste slali poziv)</b>
   <input id="st-tel" type="tel" inputmode="tel" value="${esc(tel)}" placeholder="06x xxx xxxx" style="margin:8px 0">
-  <button class="mali" style="width:100%;background:var(--plava);color:#fff;padding:13px" onclick="prikaziMoje()">Prikaži moje pozive i ponude</button></div><div id="st-rez"></div>`;
+  <button type="button" class="mali" style="width:100%;background:var(--plava);color:#fff;padding:13px" onclick="prikaziMoje()">Prikaži moje pozive i ponude</button></div><div id="st-rez"></div>`;
  if(tel)prikaziMoje();
 }
 function pokaziQR(tekst,iznos){
@@ -348,8 +395,8 @@ function ponudeHtml(p){
  return `<b>Stigle ponude (${l.length}):</b>`+l.map(o=>`<div style="border:1px solid #cfd5e3;border-radius:10px;padding:8px;margin:6px 0">
   <b style="color:#1b3a7a;font-size:17px">${Number(o.cena).toLocaleString("sr-RS")} din</b> · ${esc(o.majstor)}<br>
   <small>Dolazi: ${fd(o.termin)}${o.termin_vreme?" u "+String(o.termin_vreme).slice(0,5):""}${o.opis?" · "+esc(o.opis):""}</small>
-  <button class="mali" style="width:100%;background:#1f9d55;color:#fff;border:0;margin-top:6px" onclick="prihvati(${o.id})">✅ Prihvatam ovu ponudu</button></div>`).join("")
-  +`<button class="mali" style="width:100%;margin:4px 0 8px" onclick="odbijSve(${p.id})">✖ Ne prihvatam nijednu ponudu</button>`;
+  <button type="button" class="mali" style="width:100%;background:#1f9d55;color:#fff;border:0;margin-top:6px" onclick="prihvati(${o.id})">✅ Prihvatam ovu ponudu</button></div>`).join("")
+  +`<button type="button" class="mali" style="width:100%;margin:4px 0 8px" onclick="odbijSve(${p.id})">✖ Ne prihvatam nijednu ponudu</button>`;
 }
 async function prihvati(id){
  if(!confirm("Prihvatate ovu ponudu?"))return;
@@ -376,7 +423,7 @@ async function prikaziMoje(){
   ${p.cena?`<b style="color:#1b3a7a;font-size:17px">Cena: ${Number(p.cena).toLocaleString("sr-RS")} din</b><br>Majstor: ${esc(p.majstor||"")}<br>
   <b>Dolazi: ${fd(p.termin)}${p.termin_vreme?" u "+String(p.termin_vreme).slice(0,5):""}</b><br>${p.ponuda_opis?`<small>${esc(p.ponuda_opis)}</small><br>`:""}`:ponudeHtml(p)}
   ${p.cena?`<small>${p.placanje==="banka"?"🏦 Plaćanje preko banke":"💵 Plaćanje kešom"}</small><br>`:""}
-  ${p.placeno?`<b style="color:#1f9d55">✅ Plaćeno</b><br>`:(p.placanje==="banka"&&p.status==="Završeno"&&p.cena?`<button class="mali" style="background:var(--nar);color:#fff;border:0;margin:6px 0;width:100%" onclick="platiQR(${p.id},${p.cena})">💳 Plati QR kodom (${Number(p.cena).toLocaleString("sr-RS")} din)</button><br>`:"")}
+  ${p.placeno?`<b style="color:#1f9d55">✅ Plaćeno</b><br>`:(p.placanje==="banka"&&p.status==="Završeno"&&p.cena?`<button type="button" class="mali" style="background:var(--nar);color:#fff;border:0;margin:6px 0;width:100%" onclick="platiQR(${p.id},${p.cena})">💳 Plati QR kodom (${Number(p.cena).toLocaleString("sr-RS")} din)</button><br>`:"")}
   <span class="bedz ${esc((p.status||"Novo").replace(/ /g,"-"))}">${esc(p.status)}</span>
   ${p.zavrseno_at?`<small> Završeno: ${fd(p.zavrseno_at)}</small>`:""}</div></div>`).join(""):`<div class="sek">Nema poziva za ovaj broj.</div>`;
 }
@@ -616,7 +663,7 @@ function renderM() {
             <div style="font-size:13px; margin-top:4px;">💳 ${z.placanje === 'banka' ? 'Preko banke (QR)' : 'Keš'} ${z.placeno ? '· <b style="color:#1f9d55">✅ plaćeno</b>' : ''}</div>
             ${PonudeList.filter(o => o.poziv_id == z.id).map(o => `<div style="font-size:13px; background:#fff; border:1px solid #cfd5e3; border-radius:8px; padding:6px; margin-top:6px;">
               <b>${esc(o.majstor)}</b>: majstor ${esc(o.cena)} → klijent ${esc(o.cena_klijent)} din · ${esc(o.status)}
-              ${o.status === 'Poslata' ? `<button style="margin-left:6px; padding:3px 8px; border:0; border-radius:6px; background:#1f9d55; color:#fff;" onclick="adminPrihvati(${o.id})">Prihvati u ime klijenta</button>` : ''}</div>`).join('')}
+              ${o.status === 'Poslata' ? `<button type="button" style="margin-left:6px; padding:3px 8px; border:0; border-radius:6px; background:#1f9d55; color:#fff;" onclick="adminPrihvati(${o.id})">Prihvati u ime klijenta</button>` : ''}</div>`).join('')}
             ${z.cena ? `<div style="font-size:14px; background:#ecfdf5; border-radius:8px; padding:8px; margin-top:6px;">
               <b>Majstor traži:</b> ${esc(z.cena)} din → <b>klijent plaća: ${esc(z.cena_klijent)} din</b><br>
               <b>Dolazi:</b> ${z.termin ? esc(new Date(z.termin).toLocaleDateString('sr-RS')) : '?'}${z.termin_vreme ? ' u ' + esc(String(z.termin_vreme).slice(0,5)) : ''}
@@ -638,15 +685,15 @@ function renderM() {
               <div class="tags">${(p.usluge||[]).map(u => `<span class="tag">${esc(u)}</span>`).join('')}</div>
               ${p.napomena ? `<div style="font-size:13px; margin-top:6px; color:#555;">${esc(p.napomena)}</div>` : ''}
               <div style="display:flex; gap:8px; margin-top:12px;">
-                <button class="b-m ok" style="min-height:40px; font-size:15px;" onclick="odobriPrijavu('${p.id}')">✅ Odobri</button>
-                <button class="b-m danger" style="min-height:40px; font-size:15px;" onclick="odbijPrijavu('${p.id}')">❌ Odbij</button>
+                <button type="button" class="b-m ok" style="min-height:40px; font-size:15px;" onclick="odobriPrijavu('${p.id}')">✅ Odobri</button>
+                <button type="button" class="b-m danger" style="min-height:40px; font-size:15px;" onclick="odbijPrijavu('${p.id}')">❌ Odbij</button>
               </div>
             </div>
           `).join('')}
         </div>
       ` : ''}
 
-      <button class="b-m" onclick="goM('majstorNew')">+ Dodaj novog majstora ručno</button>
+      <button type="button" class="b-m" onclick="goM('majstorNew')">+ Dodaj novog majstora ručno</button>
       <label for="flt" style="margin-top:12px;">Filtriraj po struci / zanatu:</label>
       <select id="flt" onchange="VM.filter = this.value; renderM();">
         <option value="">— Svi majstori (${DM.majstori.length}) —</option>
@@ -668,12 +715,12 @@ function renderM() {
           </div>
         </div>
       `).join('')}
-      <button class="b-m ghost" style="margin-top:24px;" onclick="goM('bk')">💾 Rezervna kopija (Uvoz/Izvoz)</button>
-      <button class="b-m ghost" style="margin-top:12px;" onclick="promeniAdminPin()">🔐 Promeni admin PIN</button>
+      <button type="button" class="b-m ghost" style="margin-top:24px;" onclick="goM('bk')">💾 Rezervna kopija (Uvoz/Izvoz)</button>
+      <button type="button" class="b-m ghost" style="margin-top:12px;" onclick="promeniAdminPin()">🔐 Promeni admin PIN</button>
     `;
   } else if(VM.p === 'majstorNew') {
     container.innerHTML = `
-      <button class="b-m ghost" onclick="goM('home')">‹ Nazad na listu</button>
+      <button type="button" class="b-m ghost" onclick="goM('home')">‹ Nazad na listu</button>
       <h3 style="margin-top:14px;">Dodaj novog majstora ručno</h3>
       <label>Ime i prezime / Naziv radnje</label>
       <input id="mn-ime" placeholder="npr. Petar Petrović">
@@ -690,7 +737,7 @@ function renderM() {
       <label style="margin-top:12px;">Napomena (opciono)</label>
       <textarea id="mn-nap" placeholder="Radno vreme, cenovnik..."></textarea>
       <div id="mn-err" style="color:var(--bad); font-weight:600; margin-top:8px;"></div>
-      <button class="b-m" style="margin-top:16px;" onclick="saveNewMajstor()">Sačuvaj majstora</button>
+      <button type="button" class="b-m" style="margin-top:16px;" onclick="saveNewMajstor()">Sačuvaj majstora</button>
     `;
   } else if(VM.p === 'majstorV') {
     const m = DM.majstori.find(x => x.id == VM.id);
@@ -700,7 +747,7 @@ function renderM() {
     const poruka = `Zdravo ${m.ime}, tvoj nalog za Majstor na terenu – Kladovo je aktivan.\nPanel majstora: https://sgavrilovic85.github.io/majstor-kladovo/majstor.html\nTvoj PIN za ulaz: ${m.pin}`;
     const porukaEnc = encodeURIComponent(poruka);
     container.innerHTML = `
-      <button class="b-m ghost" onclick="goM('home')">‹ Nazad na listu</button>
+      <button type="button" class="b-m ghost" onclick="goM('home')">‹ Nazad na listu</button>
       <h3 style="margin-top:14px;">${esc(m.ime)}</h3>
       <div class="card-m">
         <div style="color:var(--sv); font-size:14px;">Telefon</div>
@@ -715,22 +762,22 @@ function renderM() {
       </div>
       <a class="b-m ok" href="https://wa.me/${waNum}?text=${porukaEnc}" target="_blank">💬 Pošalji PIN na WhatsApp</a>
       <a class="b-m" href="sms:${esc(m.telefon)}?&body=${porukaEnc}">📩 Pošalji PIN preko SMS-a</a>
-      <button class="b-m ghost" onclick="kopirajPinPoruku('${m.id}')">📋 Kopiraj poruku sa PIN-om (za Viber)</button>
+      <button type="button" class="b-m ghost" onclick="kopirajPinPoruku('${m.id}')">📋 Kopiraj poruku sa PIN-om (za Viber)</button>
       <a class="b-m ghost" href="tel:${esc(m.telefon)}">📞 Pozovi majstora</a>
-      <button class="b-m ghost" style="margin-top:12px;" onclick="noviPinMajstora('${m.id}')">🔑 Novi PIN za majstora</button>
+      <button type="button" class="b-m ghost" style="margin-top:12px;" onclick="noviPinMajstora('${m.id}')">🔑 Novi PIN za majstora</button>
       <div style="margin-top:20px;">
-        <button class="b-m danger" onclick="delMajstorM('${m.id}')">${armedM == m.id ? 'Pritisnite opet za brisanje' : '🗑️ Obriši majstora'}</button>
+        <button type="button" class="b-m danger" onclick="delMajstorM('${m.id}')">${armedM == m.id ? 'Pritisnite opet za brisanje' : '🗑️ Obriši majstora'}</button>
       </div>
     `;
   } else if(VM.p === 'bk') {
     container.innerHTML = `
-      <button class="b-m ghost" onclick="goM('home')">‹ Nazad na listu</button>
+      <button type="button" class="b-m ghost" onclick="goM('home')">‹ Nazad na listu</button>
       <h3 style="margin-top:14px;">Rezervna kopija</h3>
       <p style="color:var(--sv); font-size:15px;">Podaci baze majstora. Ovde možete kopirati ili učitati podatke.</p>
       <textarea id="bk-tekst" style="min-height:140px;">${esc(JSON.stringify(DM))}</textarea>
       <div id="bk-err" style="color:var(--bad); font-weight:600; margin-top:8px;"></div>
-      <button class="b-m" style="margin-top:12px;" onclick="copyBk()">📋 Kopiraj podatke</button>
-      <button class="b-m ghost" onclick="loadBk()">Učitaj podatke iz teksta</button>
+      <button type="button" class="b-m" style="margin-top:12px;" onclick="copyBk()">📋 Kopiraj podatke</button>
+      <button type="button" class="b-m ghost" onclick="loadBk()">Učitaj podatke iz teksta</button>
     `;
   }
 }
