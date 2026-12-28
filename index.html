@@ -11,7 +11,6 @@
     navigator.serviceWorker.register('sw.js');
   }
 </script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9...">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -72,6 +71,15 @@ small.n{display:block;margin-top:8px;color:var(--sv);font-size:13px;text-align:c
 .b-m.ghost{background:transparent;color:var(--plava);border:2px solid var(--plava)}
 .b-m.danger{background:transparent;color:var(--bad);border:2px solid var(--bad)}
 .b-m.ok{background:var(--zel);color:#fff}
+
+/* Padajući meni sa čekboksovima za dodelu više majstora */
+.dd-wrap{position:relative;margin-top:8px}
+.dd-btn{width:100%;padding:11px 12px;border:2px solid var(--bd);border-radius:12px;background:#fff;font-size:15px;font-weight:600;text-align:left;cursor:pointer}
+.dd-panel{display:none;margin-top:6px;max-height:240px;overflow:auto;border:2px solid var(--plava);border-radius:12px;background:#fff;padding:8px}
+.dd-panel.open{display:block}
+.dd-item{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #eef2f7;font-size:14px;cursor:pointer}
+.dd-item:last-child{border-bottom:0}
+.dd-item input{width:18px;height:18px;min-height:auto;margin:0}
 </style>
 </head>
 <body>
@@ -104,9 +112,9 @@ small.n{display:block;margin-top:8px;color:var(--sv);font-size:13px;text-align:c
  <div class="sek"><h3>4. Opis kvara (opciono)</h3>
   <textarea id="opis" placeholder="Npr. curi ventil u kupatilu, zagušen slivnik..."></textarea>
   <div class="red"><button class="mali" id="mik">🎤 Izgovori opis</button></div></div>
- <div class="sek"><h3>5. Gde je problem? (GPS Lokacija)</h3>
-  <input id="adresa" placeholder="Adresa u Kladovu / zgrada, npr. 22. Septembar 46, stan 5">
-  <div class="red"><button class="mali" id="gps">📍 Usnimi tačnu lokaciju slikanja</button></div>
+ <div class="sek"><h3>5. Gde je problem? (Obavezna adresa)</h3>
+  <input id="adresa" placeholder="Obavezno upišite adresu, npr. Dunavska 4, Kladovo">
+  <div class="red"><button class="mali" id="gps">📍 Usnimi GPS (opciono)</button></div>
   <small class="n" id="gpsn"></small></div>
  <div class="sek"><h3>6. Vaš telefon</h3>
   <input id="tel" type="tel" inputmode="tel" placeholder="06x xxx xxxx"></div>
@@ -144,7 +152,7 @@ small.n{display:block;margin-top:8px;color:var(--sv);font-size:13px;text-align:c
  <div id="admin-sadrzaj"></div>
 </section>
 </main>
-<div style="text-align:center;font-size:12px;color:#8a93a6;padding:6px 0 90px">Verzija 14 · ponude, plaćanje, slike</div>
+<div style="text-align:center;font-size:12px;color:#8a93a6;padding:6px 0 90px">Verzija 15 · ponude, plaćanje, slike</div>
 
 <div class="dno" id="dno">
  <a class="zovi" id="zovi" href="tel:+381637667915">📞 Pozovi</a>
@@ -207,7 +215,7 @@ function uzmiGPS(tiho=false){
    lng=p.coords.longitude;
    $("gpsn").innerHTML=`📍 Usnimljeno mesto: <b>${lat.toFixed(5)}, ${lng.toFixed(5)}</b>`;
   },()=>{
-   if(!tiho) $("gpsn").textContent="Nije moguće pročitati GPS. Upišite adresu ručno.";
+   if(!tiho) $("gpsn").textContent="Nije moguće pročitati GPS. Adresa ostaje glavna.";
   },{enableHighAccuracy:true,timeout:10000});
  } else if(!tiho){
   $("gpsn").textContent="Telefon ne podržava automatsku lokaciju.";
@@ -220,7 +228,6 @@ $("mik").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecog
  if(!R){alert("Govorni unos nije podržan u ovom pregledaču.");return}
  const r=new R();r.lang="sr-RS";r.onresult=e=>{$("opis").value+=(($("opis").value?" ":"")+e.results[0][0].transcript)};r.start();};
 
-let adminAutorizovan = false;
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
  const t=b.dataset.t;
  if(t==="admin"){
@@ -238,8 +245,8 @@ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
 $("slanje").onclick=async()=>{
  if(!kat)return alert("Izaberite šta vam treba (korak 1).");
  if(!placanje)return alert("Izaberite način plaćanja: keš ili preko banke.");
+ if(!$("adresa").value.trim())return alert("Obavezno upišite adresu (npr. Dunavska 4, Kladovo).");
  if(!$("tel").value.trim())return alert("Upišite vaš telefon.");
- if(!$("adresa").value.trim()&&lat==null)return alert("Upišite adresu ili pritisnite Moja lokacija.");
  
  const d={kategorija:kat,hitnost:hit,placanje,opis:$("opis").value.trim(),adresa:$("adresa").value.trim(),telefon:$("tel").value.trim(),lat,lng};
  $("slanje").disabled=true;$("slanje").textContent="Šaljem...";
@@ -260,7 +267,7 @@ $("slanje").onclick=async()=>{
   $("ok").style.display="flex";
   reset();
  }catch(e){
-  alert("Slanje nije uspelo: "+(e.message||e)+"\nPozovite nas: 063 84 34 412");
+  alert("Slanje nije uspelo: "+(e.message||e)+"\nPozovite nas: 063 766 7915");
  }
  $("slanje").disabled=false;$("slanje").textContent="Pošalji poziv majstoru";
 };
@@ -275,6 +282,22 @@ const fd=s=>s?new Date(s).toLocaleDateString("sr-RS",{day:"2-digit",month:"2-dig
 const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function ucitaj(){if(!sb)return[];const r=await sb.from("pozivi_javno").select("*").order("created_at",{ascending:false}).limit(100);return r.data||[]}
 
+function mapaLinkHtml(z){
+ const adr=(z.adresa||"").trim();
+ if(adr){
+  const q=encodeURIComponent(adr+", Kladovo");
+  let html=`${esc(adr)} <a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${q}">📍 mapa</a>`;
+  if(z.lat!=null&&z.lng!=null){
+   html+=` · <a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${z.lat},${z.lng}">GPS</a>`;
+  }
+  return html;
+ }
+ if(z.lat!=null&&z.lng!=null){
+  return `GPS lokacija <a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${z.lat},${z.lng}">📍 mapa</a>`;
+ }
+ return "Nema adrese";
+}
+
 let mp=null,sloj=null;
 async function crtajMapu(){
  if(!mp){
@@ -287,9 +310,12 @@ async function crtajMapu(){
  
  const podaci = await ucitaj();
  podaci.filter(p=>p.lat!=null && p.lng!=null && p.status!=="Završeno").forEach(p=>{
-  const gLink = `https://maps.google.com/?q=${p.lat},${p.lng}`;
+  const adr=(p.adresa||"").trim();
+  const gLink = adr
+   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adr+", Kladovo")}`
+   : `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
   L.marker([p.lat,p.lng]).addTo(sloj)
-   .bindPopup(`<b>${esc(p.kategorija)}</b><br>${esc(p.adresa||'GPS Lokacija')}<br>
+   .bindPopup(`<b>${esc(p.kategorija)}</b><br>${esc(adr||'GPS Lokacija')}<br>
    <b>Koordinate:</b> ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}<br>
    <a href="${gLink}" target="_blank" style="display:inline-block;margin-top:6px;color:#1f9d55;font-weight:bold;">🗺️ Otvori u Google Navigaciji</a>
    ${p.foto_url?`<br><img src="${esc(p.foto_url)}" width="140" style="margin-top:6px;border-radius:6px;">`:""}`);
@@ -311,7 +337,7 @@ function pokaziQR(tekst,iznos){
 }
 async function platiQR(id,iznos){
  const r=await sb.rpc("k_qr",{p_tel:$("st-tel").value.trim(),p_id:id});
- if(r.error||!r.data)return alert("QR kod trenutno nije dostupan. Pozovite nas: 063 84 34 412");
+ if(r.error||!r.data)return alert("QR kod trenutno nije dostupan. Pozovite nas: 063 766 7915");
  pokaziQR(r.data,iznos);
 }
 let PON={};
@@ -379,7 +405,7 @@ async function posaljiPrijavuSaradnika() {
 
  $('sar-err').textContent = 'Šaljem...';
  const r = await sb.from('saradnici').insert({ ime, telefon: tel, usluge, napomena: nap });
- if(r.error) { $('sar-err').textContent = 'Slanje nije uspelo (' + r.error.message + '). Pozovite nas: 063 84 34 412'; return; }
+ if(r.error) { $('sar-err').textContent = 'Slanje nije uspelo (' + r.error.message + '). Pozovite nas: 063 766 7915'; return; }
 
  alert('✅ Vaša prijava je uspešno poslata! Administrator će vas kontaktirati nakon provere.');
  $('sar-ime').value = ''; $('sar-tel').value = ''; $('sar-nap').value = '';
@@ -426,7 +452,6 @@ async function ucitajPrijave(tiho) {
  const sig = JSON.stringify([Prijave, DM, PoziviList, PonudeList]);
  if(!tiho || sig !== lastSig) { lastSig = sig; renderM(); }
 }
-// provera novih poziva na svakih 15 sekundi dok je admin tab otvoren
 function pokreniProveru() {
  if(pollId) return;
  pollId = setInterval(() => {
@@ -440,14 +465,69 @@ async function adminPrihvati(id) {
  if(r.error) return alert('Greška: ' + r.error.message);
  ucitajPrijave();
 }
-async function assignMajstorToCall(pozivId, majstorId) {
- if(!majstorId) return;
- const r = await sb.rpc('a_dodeli', { p_admin: ADMIN_P, p_id: Number(pozivId), p_majstor: Number(majstorId) });
- if(r.error) return alert('Greška: ' + r.error.message);
- alert('Zahtev prosleđen majstoru ✅');
+
+function toggleDd(pozivId){
+ const el = document.getElementById('dd-'+pozivId);
+ if(el) el.classList.toggle('open');
+}
+function osveziBrojac(pozivId){
+ const n = document.querySelectorAll(`.cb-m-${pozivId}:checked`).length;
+ const btn = document.getElementById('dd-btn-'+pozivId);
+ if(btn) btn.textContent = `▾ Izaberi majstore (${n} čekirano)`;
+}
+function prebaciSveMajstore(pozivId, katZahteva){
+ const panel = document.getElementById('dd-'+pozivId);
+ if(!panel) return;
+ const pokaziSve = panel.dataset.sve !== '1';
+ panel.dataset.sve = pokaziSve ? '1' : '0';
+ const cilj = String(katZahteva || '').toLowerCase();
+ const lista = pokaziSve ? DM.majstori : (DM.majstori.filter(m => (m.usluge||[]).some(u => String(u).toLowerCase() === cilj)) || DM.majstori);
+ const izabrani = new Set([...panel.querySelectorAll(`.cb-m-${pozivId}:checked`)].map(x => String(x.value)));
+ panel.innerHTML = majstoriCheckboxesHtml(pozivId, lista, izabrani, katZahteva, pokaziSve);
+}
+function majstoriCheckboxesHtml(pozivId, lista, izabraniSet, katZahteva, pokaziSve){
+ const rows = (lista || []).map(m => `
+  <label class="dd-item">
+   <input type="checkbox" class="cb-m-${pozivId}" value="${esc(m.id)}" ${izabraniSet.has(String(m.id))?'checked':''} onchange="osveziBrojac(${pozivId})">
+   <span><b>${esc(m.ime)}</b>${m.telefon ? ` (${esc(m.telefon)})` : ''}</span>
+  </label>
+ `).join('');
+ const toggleTxt = pokaziSve ? 'Prikaži samo struku' : 'Prikaži sve majstore';
+ return `
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+   <small style="color:var(--sv)">${pokaziSve ? 'Svi majstori' : 'Struka: ' + esc(katZahteva || 'sve')}</small>
+   <button type="button" style="border:0;background:none;color:var(--plava);font-weight:700;cursor:pointer" onclick="prebaciSveMajstore(${pozivId}, '${esc(katZahteva||'')}')">${toggleTxt}</button>
+  </div>
+  ${rows || '<div style="padding:6px;color:var(--sv)">Nema majstora u bazi.</div>'}
+ `;
+}
+function padajuciMajstoriHtml(pozivId, majstori, katZahteva, trenutniMajstorId){
+ const cilj = String(katZahteva || '').toLowerCase();
+ const pogodjeni = (majstori || []).filter(m => (m.usluge||[]).some(u => String(u).toLowerCase() === cilj));
+ const lista = pogodjeni.length ? pogodjeni : (majstori || []);
+ const pre = new Set(trenutniMajstorId ? [String(trenutniMajstorId)] : []);
+ return `
+  <div class="dd-wrap">
+   <label style="font-size:13px; font-weight:600;">Dodeli majstorima (više izbora):</label>
+   <button type="button" class="dd-btn" id="dd-btn-${pozivId}" onclick="toggleDd(${pozivId})">▾ Izaberi majstore (${pre.size} čekirano)</button>
+   <div class="dd-panel" id="dd-${pozivId}" data-sve="${pogodjeni.length ? '0' : '1'}">
+    ${majstoriCheckboxesHtml(pozivId, lista, pre, katZahteva, !pogodjeni.length)}
+   </div>
+   <button type="button" class="b-m" style="margin-top:8px;min-height:42px;font-size:15px" onclick="dodeliIzabranima(${pozivId})">📤 Pošalji zahtev izabranima</button>
+  </div>
+ `;
+}
+async function dodeliIzabranima(pozivId){
+ const ids = [...document.querySelectorAll(`.cb-m-${pozivId}:checked`)].map(x => Number(x.value));
+ if(!ids.length) return alert('Štiklirajte bar jednog majstora u padajućem meniju.');
+ for(const mId of ids){
+  const r = await sb.rpc('a_dodeli', { p_admin: ADMIN_P, p_id: Number(pozivId), p_majstor: mId });
+  if(r.error) return alert('Greška pri slanju: ' + r.error.message);
+ }
+ alert(`Zahtev prosleđen izabranim majstorima (${ids.length}) ✅`);
  ucitajPrijave();
 }
-// jednokratno: majstori sačuvani samo na ovom uređaju prelaze u bazu
+
 async function prebaciStare() {
  try {
   if(localStorage.getItem('majstori_migrirani')) return;
@@ -532,7 +612,7 @@ function renderM() {
             ${galerija(z)}
             <div style="font-size:14px; margin-top:6px;"><b>Opis:</b> ${esc(z.opis || 'Nema opisa')}</div>
             <div style="font-size:14px;"><b>Tel:</b> <a href="tel:${esc(z.telefon)}">${esc(z.telefon)}</a></div>
-            <div style="font-size:14px;"><b>Adresa:</b> ${esc(z.adresa || 'GPS lokacija')} ${z.lat ? `<a target="_blank" href="https://maps.google.com/?q=${z.lat},${z.lng}">📍 mapa</a>` : ''}</div>
+            <div style="font-size:14px;"><b>Adresa:</b> ${mapaLinkHtml(z)}</div>
             <div style="font-size:13px; margin-top:4px;">💳 ${z.placanje === 'banka' ? 'Preko banke (QR)' : 'Keš'} ${z.placeno ? '· <b style="color:#1f9d55">✅ plaćeno</b>' : ''}</div>
             ${PonudeList.filter(o => o.poziv_id == z.id).map(o => `<div style="font-size:13px; background:#fff; border:1px solid #cfd5e3; border-radius:8px; padding:6px; margin-top:6px;">
               <b>${esc(o.majstor)}</b>: majstor ${esc(o.cena)} → klijent ${esc(o.cena_klijent)} din · ${esc(o.status)}
@@ -541,15 +621,9 @@ function renderM() {
               <b>Majstor traži:</b> ${esc(z.cena)} din → <b>klijent plaća: ${esc(z.cena_klijent)} din</b><br>
               <b>Dolazi:</b> ${z.termin ? esc(new Date(z.termin).toLocaleDateString('sr-RS')) : '?'}${z.termin_vreme ? ' u ' + esc(String(z.termin_vreme).slice(0,5)) : ''}
               ${z.ponuda_opis ? `<br><small>${esc(z.ponuda_opis)}</small>` : ''}
-              <a class="b-m ok" style="display:block; margin-top:8px; text-align:center; text-decoration:none;" href="sms:${esc(z.telefon)}?&body=${encodeURIComponent('Majstor na terenu: ponuda za ' + z.kategorija + ' je ' + z.cena_klijent + ' din. Majstor ' + (z.termin ? 'dolazi ' + new Date(z.termin).toLocaleDateString('sr-RS') : '') + (z.termin_vreme ? ' u ' + String(z.termin_vreme).slice(0,5) : '') + '. Pitanja: 063 84 34 412')}">📲 Pošalji klijentu SMS</a>
+              <a class="b-m ok" style="display:block; margin-top:8px; text-align:center; text-decoration:none;" href="sms:${esc(z.telefon)}?&body=${encodeURIComponent('Majstor na terenu: ponuda za ' + z.kategorija + ' je ' + z.cena_klijent + ' din. Majstor ' + (z.termin ? 'dolazi ' + new Date(z.termin).toLocaleDateString('sr-RS') : '') + (z.termin_vreme ? ' u ' + String(z.termin_vreme).slice(0,5) : '') + '. Pitanja: 063 766 7915')}">📲 Pošalji klijentu SMS</a>
             </div>` : ''}
-            <div style="margin-top:8px;">
-              <label style="font-size:13px; font-weight:600;">Dodeli majstoru:</label>
-              <select style="padding:6px; font-size:14px; width:100%;" onchange="assignMajstorToCall('${z.id}', this.value)">
-                <option value="">-- Izaberi majstora --</option>
-                ${DM.majstori.map(m => `<option value="${m.id}" ${z.majstor_id == m.id ? 'selected' : ''}>${esc(m.ime)} (${esc(m.telefon)})</option>`).join('')}
-              </select>
-            </div>
+            ${padajuciMajstoriHtml(z.id, DM.majstori, z.kategorija, z.majstor_id)}
           </div>
         `).join('')}
       </div>
