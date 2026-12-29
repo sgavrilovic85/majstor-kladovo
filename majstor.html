@@ -63,6 +63,15 @@ const sb=(SUPABASE_URL&&SUPABASE_KEY)?supabase.createClient(SUPABASE_URL,SUPABAS
 let PIN="",M=null,cen=[],dani=new Set(),lista=[];
 try{$("pin").value=localStorage.getItem("mpin")||""}catch(e){}
 
+function ucitajSacuvaneObracune(){
+ try{return JSON.parse(localStorage.getItem("majstor_obracuni_v1")||"{}")}catch(e){return {}}
+}
+function sacuvajObracunLocal(id,podaci){
+ const all=ucitajSacuvaneObracune();
+ all[id]=podaci;
+ try{localStorage.setItem("majstor_obracuni_v1",JSON.stringify(all))}catch(e){}
+}
+
 async function ulaz(){
  if(!sb)return alert("Dodaj Supabase ključeve u kod.");
  const pin=$("pin").value.trim();
@@ -83,44 +92,49 @@ let MOJE={};
 async function pozivi(){
  const [r,o]=await Promise.all([sb.rpc("m_pozivi",{p_pin:PIN}),sb.rpc("m_ponude",{p_pin:PIN})]);
  lista=r.data||[];MOJE={};(o.data||[]).forEach(x=>MOJE[x.poziv_id]=x);
+ const sacuvani=ucitajSacuvaneObracune();
  $("poz").innerHTML=lista.length?lista.map(p=>{
   const moj=p.majstor_id===M.id,zav=p.status==="Završeno",prihv=["Prihvaćeno","U toku"].includes(p.status),mo=MOJE[p.id];
   const info=mo?` · tvoja ponuda ${mo.cena} din (${mo.status==="Poslata"?"čeka klijenta":mo.status})`:(p.cena&&moj?" · "+p.cena+" din":"");
-  const pocDefault=String(p.termin_vreme||"10:00").slice(0,5);
-  const cenaBase=Number(p.cena_klijent||p.cena||mo?.cena||PODRAZUMEVANA_SATNICA)||PODRAZUMEVANA_SATNICA;
+  const saved=sacuvani[p.id]||null;
+  const pocDefault=saved?.poc||String(p.termin_vreme||"10:00").slice(0,5);
+  const krajDefault=saved?.kraj||"";
+  const cenaBase=saved?.cena||Number(p.cena_klijent||p.cena||mo?.cena||PODRAZUMEVANA_SATNICA)||PODRAZUMEVANA_SATNICA;
+  const radDefault=saved?.radnika||1;
   return `<div class="k"><div class="poz">
   <div><b>${esc(p.kategorija)}</b> <span class="b">${esc(p.hitnost)}</span><br>${esc(p.opis)||"<i>bez opisa</i>"}<br>
   📍 ${esc(p.adresa)} ${p.lat?`<a target="_blank" href="https://maps.google.com/?q=${p.lat},${p.lng}">mapa</a>`:""}<br>
   📞 <a href="tel:${esc(p.telefon)}">${esc(p.telefon)}</a><br><small>${fd(p.created_at)} · <b>${esc(p.status)}</b>${info}</small></div></div>
   ${galerija(p)}
-  ${prihv&&moj?`<div style="margin-top:8px;padding:10px;background:#ecfdf5;border-radius:10px"><b>✅ Klijent je prihvatio tvoju ponudu</b> – ${esc(p.cena)} din, dolaziš ${fd(p.termin)}${p.termin_vreme?" u "+String(p.termin_vreme).slice(0,5):""}</div>
+  ${(prihv||zav)&&moj?`<div style="margin-top:8px;padding:10px;background:#ecfdf5;border-radius:10px"><b>✅ Klijent je prihvatio tvoju ponudu</b> – ${esc(p.cena)} din, dolaziš ${fd(p.termin)}${p.termin_vreme?" u "+String(p.termin_vreme).slice(0,5):""}</div>
   <div style="margin-top:8px;padding:10px;background:#f0f4ff;border:1px solid #bfdbfe;border-radius:10px">
-   <div style="font-size:13px;font-weight:700;color:#1b3a7a;margin-bottom:4px">⏱️ Obračun po završetku</div>
+   <div style="font-size:13px;font-weight:700;color:#1b3a7a;margin-bottom:4px">⏱️ Obračun i izveštaj</div>
    <div class="red" style="margin-top:4px">
     <label style="font-size:12px;color:#475569">Početak<input type="time" id="poc-${p.id}" value="${esc(pocDefault)}" onchange="izracunajObracun(${p.id})"></label>
-    <label style="font-size:12px;color:#475569">KRAJ POSLA<input type="time" id="kraj-${p.id}" onchange="izracunajObracun(${p.id})"></label>
+    <label style="font-size:12px;color:#475569">KRAJ POSLA<input type="time" id="kraj-${p.id}" value="${esc(krajDefault)}" onchange="izracunajObracun(${p.id})"></label>
    </div>
    <div class="red" style="margin-top:6px">
     <label style="font-size:12px;color:#475569">Cena (din/h)<input type="number" min="1" step="50" id="cena-h-${p.id}" value="${cenaBase}" oninput="izracunajObracun(${p.id})"></label>
-    <label style="font-size:12px;color:#475569">Radnika (kom.)<input type="number" min="1" step="1" id="rad-${p.id}" value="1" oninput="izracunajObracun(${p.id})"></label>
+    <label style="font-size:12px;color:#475569">Radnika (kom.)<input type="number" min="1" step="1" id="rad-${p.id}" value="${radDefault}" oninput="izracunajObracun(${p.id})"></label>
    </div>
    <div class="chips" style="margin-top:6px">
     <button type="button" onclick="klikniSadKraj(${p.id})">🕒 Kraj sad</button>
     <button type="button" onclick="dodajMinuteKraj(${p.id},30)">+30 min</button>
     <button type="button" onclick="dodajMinuteKraj(${p.id},60)">+1 h</button>
    </div>
-   <div id="obracun-${p.id}" style="margin-top:6px;font-size:14px;font-weight:700;color:#1b3a7a">
-    (${cenaBase.toLocaleString("sr-RS")} × kraj posla × 1 kom.) — UKUPNO ZA UPLATU: ${cenaBase.toLocaleString("sr-RS")} din
-   </div>
+   <div id="obracun-${p.id}" style="margin-top:6px;font-size:14px;font-weight:700;color:#1b3a7a"></div>
+   <div class="red"><button type="button" class="nar" onclick="posaljiObracunKlijentu(${p.id})">📤 Pošalji obračun klijentu</button></div>
   </div>
-  <div class="red"><button class="sv" onclick="stat(${p.id},'U toku')">U toku</button><button class="zel" onclick="zavrsiPoSatu(${p.id})">Završi i upiši obračun</button></div>`:""}
+  ${!zav?`<div class="red"><button class="sv" onclick="stat(${p.id},'U toku')">U toku</button><button class="zel" onclick="zavrsiPoSatu(${p.id})">Završi i upiši obračun</button></div>`:""}`:""}
   ${(zav||prihv)?"":`<div class="chips">${cen.map((x,i)=>`<button onclick="chip(${p.id},${i})">${esc(x.naziv)} ${esc(x.cena)}</button>`).join("")}<button onclick="izlazak(${p.id})">Samo izlazak ${IZLAZAK}</button></div>
   <input id="c${p.id}" type="number" inputmode="numeric" oninput="IZL[${p.id}]=false" placeholder="Cena (din)" value="${mo?mo.cena:""}">
   <input id="o${p.id}" placeholder="Napomena (šta je u ceni)" value="${esc(mo?mo.opis||"":"")}">
   <div style="font-size:13px;color:#6b7385;margin-top:8px">Kada stižete na adresu:</div>
   <div class="chips"><button onclick="za(${p.id},30)">Za 30 min</button><button onclick="za(${p.id},60)">Za 1 h</button><button onclick="za(${p.id},120)">Za 2 h</button></div>
   <div class="red"><input id="t${p.id}" type="date" value="${mo?mo.termin||"":""}"><input id="v${p.id}" type="time" value="${esc(String(mo?mo.termin_vreme||"":"").slice(0,5))}"></div>
-  <div class="red"><button class="nar" onclick="ponuda(${p.id})">${mo&&mo.status==="Poslata"?"Izmeni ponudu":"Pošalji ponudu"}</button></div>`}${placanjeBlok(p,moj)}</div>`}).join(""):'<div class="k">Nema poziva za vaše kategorije.</div>';}
+  <div class="red"><button class="nar" onclick="ponuda(${p.id})">${mo&&mo.status==="Poslata"?"Izmeni ponudu":"Pošalji ponudu"}</button></div>`}${placanjeBlok(p,moj)}</div>`}).join(""):'<div class="k">Nema poziva za vaše kategorije.</div>';
+ lista.forEach(p=>{if($("obracun-"+p.id))izracunajObracun(p.id);});
+}
 
 const OBR={};
 function hmToMin(v){
@@ -133,6 +147,13 @@ function minToHm(total){
  const m=((total%1440)+1440)%1440;
  return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 }
+function formatTrajanje(min){
+ const h=Math.floor(min/60);
+ const m=min%60;
+ if(h&&m)return `${h} h ${m} min`;
+ if(h)return `${h} h`;
+ return `${m} min`;
+}
 function izracunajObracun(id){
  const cena=Math.max(0,parseFloat(String($("cena-h-"+id)?.value||PODRAZUMEVANA_SATNICA).replace(",","."))||0);
  const radnika=Math.max(1,parseInt($("rad-"+id)?.value||"1",10)||1);
@@ -140,16 +161,19 @@ function izracunajObracun(id){
  const m1=hmToMin(poc), m2=hmToMin(kraj);
  if(m1==null||m2==null){
   const ukupno=Math.round(cena*radnika);
-  OBR[id]={sati:1,cena,radnika,ukupno};
+  OBR[id]={poc,kraj:"",minuta:60,sati:1,trajanje:"1 h",cena,radnika,ukupno};
   if(out)out.textContent=`(${cena.toLocaleString("sr-RS")} × kraj posla × ${radnika} kom.) — UKUPNO ZA UPLATU: ${ukupno.toLocaleString("sr-RS")} din`;
   return null;
  }
  let diff=m2-m1;
  if(diff<=0)diff+=1440;
- const sati=Math.round((diff/60)*100)/100;
- const ukupno=Math.round(sati*cena*radnika);
- OBR[id]={sati,cena,radnika,ukupno};
- if(out)out.textContent=`(${cena.toLocaleString("sr-RS")} × ${sati.toLocaleString("sr-RS")} h × ${radnika} kom.) — UKUPNO ZA UPLATU: ${ukupno.toLocaleString("sr-RS")} din`;
+ const satiTacno=diff/60;
+ const satiPrikaz=Math.round(satiTacno*100)/100;
+ const ukupno=Math.round(satiTacno*cena*radnika);
+ const trajanje=formatTrajanje(diff);
+ OBR[id]={poc,kraj,minuta:diff,sati:satiPrikaz,trajanje,cena,radnika,ukupno};
+ sacuvajObracunLocal(id,OBR[id]);
+ if(out)out.textContent=`${trajanje} (${satiPrikaz.toLocaleString("sr-RS")} h) · ${cena.toLocaleString("sr-RS")} × ${radnika} kom. — UKUPNO ZA UPLATU: ${ukupno.toLocaleString("sr-RS")} din`;
  return OBR[id];
 }
 function klikniSadKraj(id){
@@ -162,10 +186,33 @@ function dodajMinuteKraj(id,min){
  $("kraj-"+id).value=minToHm(base+min);
  izracunajObracun(id);
 }
+function napraviIzvestajTekst(p,calc){
+ const nacin=p.placanje==="banka"?"banka (QR)":"keš";
+ return [
+  `IZVEŠTAJ O NAPLATI — ${p.kategorija || "Usluga"}`,
+  `Adresa: ${p.adresa || ""}`,
+  `Vreme rada: ${calc.poc || "-"} – ${calc.kraj || "-"} (${calc.trajanje})`,
+  `Obračun: ${Number(calc.cena).toLocaleString("sr-RS")} din/h × ${calc.radnika} radnik(a)`,
+  `Način plaćanja: ${nacin}`,
+  `UKUPNO ZA UPLATU: ${Number(calc.ukupno).toLocaleString("sr-RS")} din`
+ ].join("\n");
+}
+async function posaljiObracunKlijentu(id){
+ const p=lista.find(x=>x.id===id)||{};
+ const calc=izracunajObracun(id)||ucitajSacuvaneObracune()[id];
+ if(!calc||!calc.kraj)return alert("Prvo izaberite KRAJ POSLA.");
+ const txt=napraviIzvestajTekst(p,calc);
+ sacuvajObracunLocal(id,calc);
+ try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(txt);}catch(e){}
+ const viberUrl="viber://forward?text="+encodeURIComponent(txt);
+ alert("Izveštaj je spreman i kopiran:\n\n"+txt);
+ try{window.open(viberUrl,"_blank");}catch(e){}
+}
 async function zavrsiPoSatu(id){
  const calc=izracunajObracun(id);
  if(!calc)return alert("Prvo izaberite KRAJ POSLA (ili kliknite „Kraj sad“).");
- if(!confirm(`Upisati završetak: ${calc.cena.toLocaleString("sr-RS")} × ${calc.sati} h × ${calc.radnika} kom. = ${calc.ukupno.toLocaleString("sr-RS")} din?`))return;
+ if(!confirm(`Upisati završetak: ${calc.trajanje} · ${calc.cena.toLocaleString("sr-RS")} × ${calc.radnika} kom. = ${calc.ukupno.toLocaleString("sr-RS")} din?`))return;
+ sacuvajObracunLocal(id,calc);
  let r=await sb.rpc("m_zavrsi_satnica",{p_pin:PIN,p_id:id,p_sati:calc.sati,p_cena_po_satu:Math.round(calc.cena),p_ukupno:calc.ukupno});
  if(r.error){
   r=await sb.rpc("m_status",{p_pin:PIN,p_id:id,p_status:"Završeno"});
@@ -181,7 +228,7 @@ function galerija(p){
 }
 function placanjeBlok(p,moj){
  if(!moj||!p.cena_klijent)return "";
- const calc=OBR[p.id];
+ const calc=OBR[p.id]||ucitajSacuvaneObracune()[p.id];
  const cenaPrikaz=calc?calc.cena:Number(p.cena_klijent);
  const iznos=calc?calc.ukupno:Number(p.cena_klijent);
  const fmtCena=Number(cenaPrikaz).toLocaleString("sr-RS");
