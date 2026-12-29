@@ -123,7 +123,13 @@ async function pozivi(){
     <button type="button" onclick="dodajMinuteKraj(${p.id},60)">+1 h</button>
    </div>
    <div id="obracun-${p.id}" style="margin-top:6px;font-size:14px;font-weight:700;color:#1b3a7a"></div>
-   <div class="red"><button type="button" class="nar" onclick="posaljiObracunKlijentu(${p.id})">📤 Pošalji obračun klijentu</button></div>
+   <div class="red"><button type="button" class="nar" onclick="posaljiObracunKlijentu(${p.id},'auto')">📤 Pošalji obračun klijentu</button></div>
+   <div class="chips" style="margin-top:6px">
+    <button type="button" onclick="posaljiObracunKlijentu(${p.id},'viber')">Viber</button>
+    <button type="button" onclick="posaljiObracunKlijentu(${p.id},'whatsapp')">WhatsApp</button>
+    <button type="button" onclick="posaljiObracunKlijentu(${p.id},'sms')">SMS</button>
+    <button type="button" onclick="posaljiObracunKlijentu(${p.id},'kopiraj')">Kopiraj</button>
+   </div>
   </div>
   ${!zav?`<div class="red"><button class="sv" onclick="stat(${p.id},'U toku')">U toku</button><button class="zel" onclick="zavrsiPoSatu(${p.id})">Završi i upiši obračun</button></div>`:""}`:""}
   ${(zav||prihv)?"":`<div class="chips">${cen.map((x,i)=>`<button onclick="chip(${p.id},${i})">${esc(x.naziv)} ${esc(x.cena)}</button>`).join("")}<button onclick="izlazak(${p.id})">Samo izlazak ${IZLAZAK}</button></div>
@@ -197,16 +203,28 @@ function napraviIzvestajTekst(p,calc){
   `UKUPNO ZA UPLATU: ${Number(calc.ukupno).toLocaleString("sr-RS")} din`
  ].join("\n");
 }
-async function posaljiObracunKlijentu(id){
+function normalizujTelZaLink(tel){
+ const digits=String(tel||"").replace(/\D/g,"");
+ if(!digits)return "";
+ if(digits.startsWith("381"))return digits;
+ if(digits.startsWith("0"))return "381"+digits.slice(1);
+ return digits;
+}
+async function posaljiObracunKlijentu(id,kanal="auto"){
  const p=lista.find(x=>x.id===id)||{};
  const calc=izracunajObracun(id)||ucitajSacuvaneObracune()[id];
  if(!calc||!calc.kraj)return alert("Prvo izaberite KRAJ POSLA.");
  const txt=napraviIzvestajTekst(p,calc);
  sacuvajObracunLocal(id,calc);
  try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(txt);}catch(e){}
- const viberUrl="viber://forward?text="+encodeURIComponent(txt);
- alert("Izveštaj je spreman i kopiran:\n\n"+txt);
- try{window.open(viberUrl,"_blank");}catch(e){}
+ const tel=normalizujTelZaLink(p.telefon);
+ const enc=encodeURIComponent(txt);
+ if(kanal==="kopiraj")return alert("Izveštaj je kopiran.");
+ if(kanal==="sms"){window.location.href=`sms:${p.telefon?encodeURIComponent(p.telefon):""}?body=${enc}`;return;}
+ if(kanal==="whatsapp"){window.open(tel?`https://wa.me/${tel}?text=${enc}`:`https://api.whatsapp.com/send?text=${enc}`,"_blank");return;}
+ if(kanal==="viber"){window.open(`viber://forward?text=${enc}`,"_blank");return;}
+ if(navigator.share){try{await navigator.share({text:txt});return;}catch(e){}}
+ alert("Izveštaj je kopiran:\n\n"+txt);
 }
 async function zavrsiPoSatu(id){
  const calc=izracunajObracun(id);
