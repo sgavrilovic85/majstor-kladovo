@@ -61,6 +61,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 const fd=s=>s?new Date(s).toLocaleDateString("sr-RS",{day:"2-digit",month:"2-digit",year:"numeric"}):"";
 const sb=(SUPABASE_URL&&SUPABASE_KEY)?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 let PIN="",M=null,cen=[],dani=new Set(),lista=[];
+const PLAC_OVERRIDE={};
 try{$("pin").value=localStorage.getItem("mpin")||""}catch(e){}
 
 function ucitajSacuvaneObracune(){
@@ -193,7 +194,7 @@ function dodajMinuteKraj(id,min){
  izracunajObracun(id);
 }
 function napraviIzvestajTekst(p,calc){
- const nacin=p.placanje==="banka"?"banka (QR)":"keš";
+ const nacin=(PLAC_OVERRIDE[p.id]||p.placanje)==="banka"?"banka (QR)":"keš";
  return [
   `IZVEŠTAJ O NAPLATI — ${p.kategorija || "Usluga"}`,
   `Adresa: ${p.adresa || ""}`,
@@ -251,11 +252,23 @@ function placanjeBlok(p,moj){
  const iznos=calc?calc.ukupno:Number(p.cena_klijent);
  const fmtCena=Number(cenaPrikaz).toLocaleString("sr-RS");
  const fmtUkupno=Number(iznos).toLocaleString("sr-RS");
- const banka=p.placanje==="banka";
+ const nacin=PLAC_OVERRIDE[p.id]||p.placanje||"kes";
+ const banka=nacin==="banka";
  if(p.placeno)return `<div style="margin-top:10px;padding:10px;background:#ecfdf5;border-radius:10px"><b>✅ Plaćeno</b> – (${fmtCena}) din · UKUPNO ZA UPLATU: <b>${fmtUkupno} din</b> (${banka?"banka":"keš"})</div>`;
  return `<div style="margin-top:10px;padding:10px;background:#fff7e6;border-radius:10px">
   <b>${banka?"🏦 Plaća preko banke (QR)":"💵 Plaća kešom"} – (${fmtCena}) din · UKUPNO ZA UPLATU: ${fmtUkupno} din</b>
-  <div class="red">${banka?`<button class="nar" onclick="prikaziQR(${p.id},${iznos})">💳 Prikaži QR</button>`:""}<button class="zel" onclick="placeno(${p.id})">✅ ${banka?"Plaćeno":"Naplaćeno kešom"}</button></div></div>`}
+  <div class="red">${banka?`<button class="nar" onclick="prikaziQR(${p.id},${iznos})">💳 Prikaži QR</button>`:`<button class="nar" onclick="prebaciNaQR(${p.id})">💳 Plati QR kodom</button>`}<button class="zel" onclick="placeno(${p.id})">✅ ${banka?"Plaćeno":"Naplaćeno kešom"}</button></div>
+  ${banka?`<div class="chips" style="margin-top:6px"><button type="button" onclick="prebaciNaKes(${p.id})">Vrati na keš</button></div>`:""}</div>`}
+async function prebaciNaQR(id){
+ PLAC_OVERRIDE[id]="banka";
+ try{const r=await sb.rpc("m_promeni_placanje",{p_pin:PIN,p_id:id,p_placanje:"banka"});if(!r.error)return pozivi();}catch(e){}
+ pozivi();
+}
+async function prebaciNaKes(id){
+ PLAC_OVERRIDE[id]="kes";
+ try{const r=await sb.rpc("m_promeni_placanje",{p_pin:PIN,p_id:id,p_placanje:"kes"});if(!r.error)return pozivi();}catch(e){}
+ pozivi();
+}
 async function prikaziQR(id,iznos){
  const r=await sb.rpc("m_qr",{p_pin:PIN,p_id:id});
  if(r.error||!r.data)return alert(r.error?r.error.message:"QR nije dostupan.");
