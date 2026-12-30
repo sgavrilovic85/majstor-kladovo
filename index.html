@@ -410,6 +410,30 @@ async function odbijSve(id){
  if(r.error)return alert("Greška: "+r.error.message);
  prikaziMoje();
 }
+function izvestajKlijentHtml(p) {
+  const placeno = !!p.placeno;
+  const iznos = p.naplaceno_iznos ?? p.cena_klijent ?? p.cena;
+  if (p.status !== "Završeno" && !placeno) return "";
+
+  const sati = p.sati ? `${esc(p.sati)} h` : "";
+  const cenaH = p.cena_po_satu ? `${Number(p.cena_po_satu).toLocaleString("sr-RS")} din/h` : "";
+  const stavke = [cenaH, sati].filter(Boolean).join(" × ");
+  const nacin = p.placanje === "banka" ? "banka (QR)" : "keš";
+  const vreme = p.zavrseno_at
+    ? `${fd(p.zavrseno_at)} u ${new Date(p.zavrseno_at).toLocaleTimeString("sr-RS", { hour: "2-digit", minute: "2-digit" })}`
+    : "";
+
+  return `
+    <div style="margin-top:8px;padding:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;font-size:13px">
+      <b>🧾 Izveštaj o naplati</b> ${placeno ? "✅" : "⏳"}<br>
+      Usluga: <b>${esc(p.kategorija || "Usluga")}</b><br>
+      ${stavke ? `Obračun: ${esc(stavke)}<br>` : ""}
+      ${vreme ? `Završeno: ${esc(vreme)}<br>` : ""}
+      Način plaćanja: ${esc(nacin)}<br>
+      ${iznos != null ? `Ukupno: <b>${Number(iznos).toLocaleString("sr-RS")} din</b>` : ""}
+    </div>
+  `;
+}  
 async function prikaziMoje(){
  const tel=$("st-tel").value.trim();
  if(tel.replace(/\D/g,"").length<6)return alert("Upišite broj telefona.");
@@ -425,9 +449,8 @@ async function prikaziMoje(){
   ${p.cena?`<small>${p.placanje==="banka"?"🏦 Plaćanje preko banke":"💵 Plaćanje kešom"}</small><br>`:""}
   ${p.placeno?`<b style="color:#1f9d55">✅ Plaćeno</b><br>`:(p.placanje==="banka"&&p.status==="Završeno"&&p.cena?`<button type="button" class="mali" style="background:var(--nar);color:#fff;border:0;margin:6px 0;width:100%" onclick="platiQR(${p.id},${p.cena})">💳 Plati QR kodom (${Number(p.cena).toLocaleString("sr-RS")} din)</button><br>`:"")}
   <span class="bedz ${esc((p.status||"Novo").replace(/ /g,"-"))}">${esc(p.status)}</span>
-  ${p.zavrseno_at?`<small> Završeno: ${fd(p.zavrseno_at)}</small>`:""}</div></div>`).join(""):`<div class="sek">Nema poziva za ovaj broj.</div>`;
+  ${p.zavrseno_at?`<small> Završeno: ${fd(p.zavrseno_at)}</small>`:""}${izvestajKlijentHtml(p)}</div></div>`).join(""):`<div class="sek">Nema poziva za ovaj broj.</div>`;
 }
-
 // ===== INTEGRISANA BAZA MAJSTORA I PRIJAVA =====
 let DM, Prijave, PoziviList = [], PonudeList = [], znaniPozivi = null, lastSig = '', pollId = null;
 try { DM = JSON.parse(localStorage.getItem('majstori_kladovo')); } catch(e) {}
